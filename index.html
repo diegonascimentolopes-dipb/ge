@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06aa48">
+<title>ge | Futebol Brasileiro</title>
+<style>
+:root{
+  --ge:#06aa48;
+  --bg:#050505;
+  --text:#fff;
+  --muted:#b8b8b8;
+  --pad:clamp(28px,5vw,72px);
+  --header:clamp(88px,8.5vh,138px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+body{display:grid;place-items:center}
+#app{position:relative;width:100vw;height:100dvh;min-height:100vh;overflow:hidden;background:#050505}
+.header{position:absolute;z-index:20;top:0;left:0;right:0;height:var(--header);display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);background:linear-gradient(180deg,rgba(0,0,0,.88),rgba(0,0,0,.52) 75%,transparent)}
+.logo-wrap{height:clamp(48px,5vh,80px);display:flex;align-items:center}
+.logo-wrap img{height:100%;width:auto;display:block;object-fit:contain;filter:none}
+.logo-fallback{display:none;font-size:clamp(46px,6vw,82px);font-weight:900;letter-spacing:-.08em;color:#fff;line-height:1}
+.kicker-top{font-size:clamp(13px,1.7vw,23px);font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:rgba(255,255,255,.82);white-space:nowrap}
+.story{position:absolute;inset:0;display:grid;grid-template-rows:56% 44%;opacity:1;transition:opacity .3s ease}
+.story.fade{opacity:.08}
+.media{position:relative;overflow:hidden;background:radial-gradient(circle at 35% 30%,#174628,#0b2012 40%,#050505 80%)}
+.media:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.02) 52%,rgba(0,0,0,.32) 82%,#050505 100%);pointer-events:none}
+.hero{width:100%;height:100%;display:block;object-fit:cover;object-position:center;opacity:0;transition:opacity .35s ease,transform 8s linear;transform:scale(1.015)}
+.hero.ready{opacity:1;transform:scale(1.04)}
+.fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(110px,21vw,270px);font-weight:900;letter-spacing:-.09em;color:rgba(255,255,255,.1);user-select:none}
+.content{position:relative;z-index:10;background:#050505;display:flex;flex-direction:column;justify-content:center;min-height:0;padding:clamp(28px,3.4vh,54px) var(--pad) clamp(50px,5.4vh,90px)}
+.section{display:flex;align-items:center;gap:14px;margin-bottom:clamp(16px,2vh,30px);font-size:clamp(14px,1.8vw,25px);font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#fff;flex:0 0 auto}
+.section:before{content:"";width:clamp(34px,5vw,66px);height:clamp(4px,.42vh,7px);background:var(--ge);border-radius:99px;flex:none}
+.headline-wrap{flex:1 1 auto;min-height:0;display:flex;align-items:center}
+.headline{margin:0;width:100%;font-size:64px;line-height:1.05;font-weight:800;letter-spacing:-.032em;overflow:visible;word-break:normal;overflow-wrap:break-word;hyphens:none}
+.meta{flex:0 0 auto;margin-top:clamp(14px,1.8vh,28px);font-size:clamp(13px,1.65vw,22px);line-height:1.35;color:var(--muted);font-weight:500}
+.progress{position:absolute;z-index:30;left:0;right:0;bottom:0;height:clamp(4px,.42vh,7px);background:rgba(255,255,255,.08)}
+.progress>div{height:100%;width:0;background:var(--ge)}
+.progress>div.run{animation:progress var(--duration) linear forwards}
+@keyframes progress{from{width:0}to{width:100%}}
+.status{position:absolute;z-index:40;left:var(--pad);right:var(--pad);bottom:18px;text-align:right;color:rgba(255,255,255,.48);font-size:clamp(10px,1.2vw,15px);opacity:0;transition:.25s}
+.status.show{opacity:1}
+@media(max-height:780px){.story{grid-template-rows:52% 48%}.content{padding-top:22px;padding-bottom:34px}.section{margin-bottom:12px}.meta{margin-top:10px}}
+@media(orientation:landscape){.story{grid-template-rows:60% 40%}.headline{line-height:1.03}}
+</style>
+</head>
+<body>
+<main id="app">
+<header class="header">
+  <div class="logo-wrap" aria-label="ge">
+    <img id="geLogo" src="https://upload.wikimedia.org/wikipedia/commons/5/52/Ge.globo_logo.svg" alt="ge" onerror="this.style.display='none';document.getElementById('logoFallback').style.display='block'">
+    <div id="logoFallback" class="logo-fallback">ge</div>
+  </div>
+  <div class="kicker-top">Futebol Brasileiro</div>
+</header>
+<article id="story" class="story">
+  <section class="media">
+    <div id="fallback" class="fallback">ge</div>
+    <img id="hero" class="hero" alt="" referrerpolicy="no-referrer">
+  </section>
+  <section class="content">
+    <div id="section" class="section">Futebol brasileiro</div>
+    <div id="headlineWrap" class="headline-wrap"><h1 id="headline" class="headline">Carregando notícias...</h1></div>
+    <div id="meta" class="meta">ge.globo</div>
+  </section>
+</article>
+<div class="progress"><div id="bar"></div></div>
+<div id="status" class="status"></div>
+</main>
+<script>
+(()=>{
+'use strict';
+const CONFIG={
+  api:'https://api.rss2json.com/v1/api.json',
+  metaApi:'https://api.microlink.io',
+  feeds:[
+    {url:'https://ge.globo.com/rss/ge/',label:'Futebol Brasileiro'}
+  ],
+  storyMs:15000,
+  refreshMs:5*60*1000,
+  timeoutMs:14000,
+  maxStories:24,
+  cacheKey:'geFutebolBrasilV3',
+  cacheAge:12*60*60*1000,
+  preferredWidth:1000
+};
+const $=id=>document.getElementById(id);
+const el={story:$('story'),hero:$('hero'),fallback:$('fallback'),section:$('section'),headline:$('headline'),wrap:$('headlineWrap'),meta:$('meta'),bar:$('bar'),status:$('status')};
+const state={stories:[],index:0,rot:null,ref:null,busy:false,statusTimer:null};
+function cleanText(v){const d=document.createElement('textarea');d.innerHTML=String(v||'');return d.value.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}
+function norm(v){if(!v)return'';let s=String(v).trim().replace(/&amp;/g,'&');try{if(s.startsWith('//'))s='https:'+s;return new URL(s,'https://ge.globo.com/').href}catch{return''}}
+function parseDate(v){if(!v)return 0;let d=new Date(v);if(Number.isNaN(d.getTime()))d=new Date(String(v).replace(' ','T'));return Number.isNaN(d.getTime())?0:d.getTime()}
+function formatDate(ts){if(!ts)return'';return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(ts))}
+function srcset(html){if(!html)return[];const t=document.createElement('template');t.innerHTML=String(html);const out=[];t.content.querySelectorAll('img,source').forEach(n=>{for(const a of ['srcset','data-srcset']){const v=n.getAttribute(a);if(v)for(const p of v.split(',')){const bits=p.trim().split(/\s+/);const u=norm(bits[0]);const m=(bits[1]||'').match(/(\d+)w/);if(u)out.push({url:u,w:m?+m[1]:0})}}for(const a of ['src','data-src','data-lazy-src','data-original']){const u=norm(n.getAttribute(a));if(u)out.push({url:u,w:0})}});return out}
+function upgrade(u){u=norm(u);if(!u)return'';try{const x=new URL(u);x.pathname=x.pathname.replace(/-\d{2,4}x\d{2,4}(?=\.(?:jpe?g|png|webp|avif)$)/i,'');['w','width','h','height','resize','fit','crop'].forEach(k=>x.searchParams.delete(k));return x.href}catch{return u}}
+function images(item){
+  const a=[];
+  const add=(u,w=0)=>{u=norm(u);if(u)a.push({url:u,w:+w||0})};
+  let mc=item?.media?.content;
+  if(mc){for(const x of (Array.isArray(mc)?mc:[mc]))add(x?.url||x?.link||x,x?.width)}
+  add(item?.enclosure?.link||item?.enclosure?.url,item?.enclosure?.width);
+  add(item?.thumbnail);
+  add(item?.media?.thumbnail?.url,item?.media?.thumbnail?.width);
+  a.push(...srcset(item?.content),...srcset(item?.description));
+  const seen=new Set();
+  return a.filter(x=>x.url&&!seen.has(x.url)&&seen.add(x.url))
+    .sort((x,y)=>score(y)-score(x)).map(x=>x.url)
+}
+function score(x){let s=x.w||0;if(/glbimg\.com/i.test(x.url))s+=700;if(/original/i.test(x.url))s+=350;if(/thumb|thumbnail|small|150x|300x/i.test(x.url))s-=900;return s}
+const BRAZIL_TERMS=[
+  'brasileirao','brasileirão','serie a','série a','serie b','série b','serie c','série c','serie d','série d',
+  'copa do brasil','selecao brasileira','seleção brasileira','paulista','carioca','mineiro','gaucho','gaúcho','catarinense','paranaense','baiano','pernambucano','cearense','goiano','nordestao','nordestão',
+  'flamengo','palmeiras','corinthians','sao paulo','são paulo','santos','vasco','botafogo','fluminense','gremio','grêmio','internacional','cruzeiro','atletico-mg','atlético-mg','bahia','vitoria','vitória','sport','fortaleza','ceara','ceará','bragantino','juventude','mirassol','chapecoense','athletico-pr','coritiba','goias','goiás','avai','avaí','america-mg','américa-mg','cuiaba','cuiabá','remo','paysandu'
+];
+const NON_FOOTBALL=['nba','basquete','volei','vôlei','tenis','tênis','formula 1','fórmula 1','f1','mma','ufc','surfe','surf','nfl','futebol americano','handebol','natacao','natação','atletismo','ginastica','ginástica','skate','motogp','stock car'];
+const FOREIGN_FOOTBALL=['champions league','liga dos campeoes','liga dos campeões','premier league','la liga','bundesliga','serie a italiana','série a italiana','futebol italiano','futebol ingles','futebol inglês','futebol espanhol','futebol frances','futebol francês','futebol saudita','mls'];
+function fold(v){return String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function isBrazilFootball(item){
+  const raw=[item?.title,item?.description,item?.content,item?.link,item?.guid].join(' ');
+  const t=fold(cleanText(raw));
+  if(NON_FOOTBALL.some(k=>t.includes(fold(k))))return false;
+  const hasBrazil=BRAZIL_TERMS.some(k=>t.includes(fold(k)));
+  if(!hasBrazil && FOREIGN_FOOTBALL.some(k=>t.includes(fold(k))))return false;
+  return hasBrazil;
+}
+function sectionFor(item){
+  const t=fold([item?.title,item?.description,item?.link].join(' '));
+  if(t.includes('copa do brasil'))return 'Copa do Brasil';
+  if(t.includes('serie b')||t.includes('série b'))return 'Brasileirão Série B';
+  if(t.includes('selecao brasileira')||t.includes('seleção brasileira'))return 'Seleção Brasileira';
+  if(t.includes('paulista')||t.includes('carioca')||t.includes('mineiro')||t.includes('gaucho')||t.includes('catarinense')||t.includes('paranaense'))return 'Futebol Estadual';
+  return 'Futebol Brasileiro';
+}
+const metaImageCache=new Map();
+async function articleImage(link){
+  link=norm(link); if(!link)return'';
+  if(metaImageCache.has(link))return metaImageCache.get(link);
+  try{
+    const u=new URL(CONFIG.metaApi);
+    u.searchParams.set('url',link);
+    const d=await fetchJson(u);
+    const img=norm(d?.data?.image?.url||d?.data?.screenshot?.url||'');
+    metaImageCache.set(link,img);
+    return img;
+  }catch(e){metaImageCache.set(link,'');return''}
+}
+async function fetchJson(url){const c=new AbortController(),tm=setTimeout(()=>c.abort(),CONFIG.timeoutMs);try{const r=await fetch(url,{cache:'no-store',signal:c.signal,headers:{Accept:'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(tm)}}
+async function fetchFeed(feed){
+  const u=new URL(CONFIG.api);u.searchParams.set('rss_url',feed.url);u.searchParams.set('_',Date.now());
+  const d=await fetchJson(u);
+  if(d?.status!=='ok'||!Array.isArray(d.items))throw new Error('Feed inválido: '+feed.label);
+  return d.items.filter(isBrazilFootball).map(item=>({
+    title:cleanText(item.title),section:sectionFor(item),images:images(item),date:parseDate(item.pubDate),link:norm(item.link||item.guid)
+  })).filter(x=>x.title)
+}
+async function load(){try{const results=await Promise.allSettled(CONFIG.feeds.map(fetchFeed));let all=[];for(const r of results)if(r.status==='fulfilled')all.push(...r.value);if(!all.length)throw new Error('Nenhum feed respondeu');const seen=new Set();all=all.sort((a,b)=>b.date-a.date).filter(s=>{const k=s.link||s.title.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,CONFIG.maxStories);state.stories=all;state.index=Math.min(state.index,all.length-1);save(all);await render();const failed=results.filter(r=>r.status==='rejected').length;if(failed)showStatus('Algumas fontes estão temporariamente indisponíveis, mas o painel continua atualizado.')}catch(e){console.warn('[ge]',e);if(!state.stories.length){const c=cache();if(c.length){state.stories=c;state.index=0;await render();showStatus('Exibindo notícias salvas enquanto a conexão é restabelecida.')}else offline()}}}
+function save(v){try{localStorage.setItem(CONFIG.cacheKey,JSON.stringify({at:Date.now(),stories:v}))}catch{}}
+function cache(){try{const v=JSON.parse(localStorage.getItem(CONFIG.cacheKey)||'null');return v&&Date.now()-v.at<CONFIG.cacheAge&&Array.isArray(v.stories)?v.stories:[]}catch{return[]}}
+function probe(src){return new Promise(res=>{if(!src)return res(null);const i=new Image();i.decoding='async';i.referrerPolicy='no-referrer';const tm=setTimeout(()=>{i.src='';res(null)},7000);i.onload=()=>{clearTimeout(tm);res({src,w:i.naturalWidth||0})};i.onerror=()=>{clearTimeout(tm);res(null)};i.src=src})}
+async function best(list){let fallback=null;for(const src of (list||[]).slice(0,8)){const r=await probe(src);if(!r)continue;if(!fallback||r.w>fallback.w)fallback=r;if(r.w>=CONFIG.preferredWidth)return r}return fallback}
+function fitHeadline(){const h=el.headline,w=el.wrap;if(!h||!w)return;let size=Math.min(78,Math.max(44,window.innerWidth*.063));h.style.fontSize=size+'px';h.style.lineHeight='1.05';let guard=0;while(h.scrollHeight>w.clientHeight&&size>31&&guard++<80){size-=1;h.style.fontSize=size+'px'}if(h.scrollHeight>w.clientHeight){h.style.lineHeight='1.0';while(h.scrollHeight>w.clientHeight&&size>27&&guard++<120){size-=1;h.style.fontSize=size+'px'}}}
+async function render(){if(state.busy||!state.stories.length)return;state.busy=true;try{const s=state.stories[state.index];let pic=await best(s.images);if(!pic&&s.link){const extra=await articleImage(s.link);if(extra){s.images=[extra,...(s.images||[])];pic=await probe(extra)}}el.story.classList.add('fade');await wait(140);el.section.textContent=s.section;el.headline.textContent=s.title;el.meta.textContent='ge.globo'+(s.date?' • '+formatDate(s.date):'');if(pic){el.hero.classList.remove('ready');el.hero.src=pic.src;el.hero.alt=s.title;el.fallback.style.display='none';requestAnimationFrame(()=>el.hero.classList.add('ready'))}else{el.hero.removeAttribute('src');el.hero.classList.remove('ready');el.fallback.style.display='flex'}requestAnimationFrame(()=>{fitHeadline();el.story.classList.remove('fade');progress()})}finally{state.busy=false}}
+function next(){if(state.stories.length<2){progress();return}state.index=(state.index+1)%state.stories.length;render()}
+function progress(){el.bar.classList.remove('run');el.bar.style.setProperty('--duration',CONFIG.storyMs+'ms');void el.bar.offsetWidth;el.bar.classList.add('run')}
+function offline(){el.section.textContent='Futebol brasileiro';el.headline.textContent='Aguardando atualização das notícias';el.meta.textContent='A conexão será restabelecida automaticamente.';el.fallback.style.display='flex';el.hero.removeAttribute('src');fitHeadline();progress()}
+function showStatus(t){clearTimeout(state.statusTimer);el.status.textContent=t;el.status.classList.add('show');state.statusTimer=setTimeout(()=>el.status.classList.remove('show'),6500)}
+function wait(ms){return new Promise(r=>setTimeout(r,ms))}
+async function init(){const c=cache();if(c.length){state.stories=c;await render()}await load();state.rot=setInterval(next,CONFIG.storyMs);state.ref=setInterval(load,CONFIG.refreshMs);addEventListener('resize',fitHeadline);addEventListener('online',load);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}
+init();
+})();
+</script>
+</body>
+</html>
